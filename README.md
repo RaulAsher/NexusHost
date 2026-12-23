@@ -4,17 +4,19 @@ Aplicativo Android em Expo/React Native para gerenciar servidores da EnxadaHost 
 
 ## Recursos no código
 - Armazenamento da Client API Key com Android SecureStore.
-- Listagem de servidores por `GET /api/client/servers`.
+- Listagem de servidores com compatibilidade entre Pterodactyl 2.x (`GET /api/client/servers`) e 1.x (`GET /api/client`, fallback automático em HTTP 404).
 - Ligar, parar e reiniciar servidores.
 - Console em tempo real via WebSocket: autenticação, logs, status, renovação de token e comandos.
 - Consulta periódica de recursos/status.
 - Navegador de arquivos via Client API: listar pastas, ler e salvar texto, criar pastas e excluir itens.
 - Editor de texto simples para configurações YAML, JSON, TXT e Properties.
 
-## SFTP nativo: ainda não implementado
-O gerenciador atual usa a API de arquivos do painel, não o protocolo SFTP. Isso já permite editar arquivos pequenos de configuração. O SFTP nativo exige um cliente SSH/SFTP compatível com React Native e uma implementação nativa Android, além dos dados SFTP do servidor. A biblioteca SSH React Native avaliada nesta etapa declara que SFTP ainda não é suportado; por isso não foi adicionada como se fosse uma solução funcional.
+## SFTP nativo: pendente por segurança
+O gerenciador atual usa a API de arquivos do painel, não o protocolo SFTP. Isso já permite navegar, editar e salvar configurações de texto. O app pede somente a Client API Key para essa conexão.
 
-A EnxadaHost disponibiliza a opção de acesso SFTP nas configurações do servidor. Os dados de conexão devem ser obtidos no próprio painel; não compartilhe senhas ou chaves em issues ou no GitHub.
+Foram avaliadas duas rotas para SFTP nativo: `@automatalabs/react-native-ssh` tem verificação de host key, mas ainda não implementa SFTP; `@dylankenneally/react-native-ssh-sftp` implementa SFTP, mas sua própria documentação informa que não verifica nem fixa a host key, deixando a conexão vulnerável a ataque man-in-the-middle. Nenhuma foi adicionada. A opção Chilkat oferece SFTP e fingerprint de host, mas exige licença comercial; não foi incluída sem uma decisão explícita sobre licenciamento.
+
+A EnxadaHost informa que o SFTP usa o host, usuário e porta exibidos em Configurações > Geral > Abrir SFTP e a mesma senha usada no painel. Portanto, SFTP não pode ser ativado apenas com a Client API Key. Para não solicitar a senha nem comprometer a segurança, essa função fica fora desta versão. Não compartilhe senhas ou chaves em issues ou no GitHub.
 
 ## Validação automática
 O workflow **Validate NexusHost** roda em cada push e manualmente. Ele executa:
@@ -30,6 +32,7 @@ Essas verificações não substituem um teste real com uma conta da EnxadaHost.
 3. Baixe o artefato publicado na execução.
 
 ## Segurança
+- Na tela inicial, informe somente a Client API Key da EnxadaHost (`ptlc_...`); o endereço do painel já está configurado.
 - Nunca coloque a Client API Key da EnxadaHost ou o token Expo no código.
 - A chave da EnxadaHost é armazenada no SecureStore do dispositivo.
 - O app comunica-se diretamente com o painel, sem backend intermediário próprio.

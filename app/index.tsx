@@ -95,7 +95,7 @@ export default function Home() {
           } else if (message.event === "status") {
             setStatus(String(message.args?.[0] ?? "—"));
           } else if (message.event === "stats") {
-            try { const stats = JSON.parse(message.args?.[0] || "{}"); setStatus(stats.state || status); } catch {}
+            try { const stats = JSON.parse(message.args?.[0] || "{}"); setStatus(stats.state || "—"); } catch {}
           } else if (message.event === "token expiring" || message.event === "token expired") {
             api(`/servers/${server.attributes.identifier}/websocket`).then(r => r.json()).then(data => {
               if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ event: "auth", args: [data.data.token] }));
@@ -111,7 +111,7 @@ export default function Home() {
       setSocketState("indisponível");
       addLog(`[NexusHost] Não foi possível abrir o console: ${e instanceof Error ? e.message : String(e)}`);
     }
-  }, [api, status]);
+  }, [api]);
 
   useEffect(() => {
     if (selected && tab === "console" && apiKey) connectConsole(selected);

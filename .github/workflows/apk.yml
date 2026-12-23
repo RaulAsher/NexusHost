@@ -1,0 +1,51 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build APK with Expo EAS
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Setup Expo and EAS
+        uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Build Android APK
+        run: eas build --platform android --profile preview --non-interactive --wait
+
+      - name: Get latest build URL
+        id: build
+        run: |
+          eas build:list --platform android --limit 1 --json --non-interactive > builds.json
+          URL=$(node -e "const b=require('./builds.json'); console.log(b[0]?.artifacts?.buildUrl || '')")
+          if [ -z "$URL" ]; then
+            echo "Não foi possível obter o link do APK. Consulte o painel do Expo EAS."
+            exit 1
+          fi
+          echo "url=$URL" >> "$GITHUB_OUTPUT"
+
+      - name: Download APK
+        run: curl -L "${{ steps.build.outputs.url }}" -o NexusHost.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: NexusHost-APK
+          path: NexusHost.apk
+          retention-days: 14

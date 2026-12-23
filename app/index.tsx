@@ -58,10 +58,16 @@ export default function Home() {
     if (!apiKey.trim()) return;
     setLoading(true);
     try {
-      // Pterodactyl Client API: a listagem de servidores fica em
-      // GET /api/client/servers. Não usar /api/client como fallback:
-      // essa rota não é o endpoint de listagem e pode mascarar erros.
-      const response = await api("/servers");
+      // Pterodactyl 2.x usa /api/client/servers.
+      // Na versão 1.x, a listagem fica diretamente em /api/client.
+      let response: Response;
+      try {
+        response = await api("/servers");
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "";
+        if (!message.includes("404")) throw error;
+        response = await api("");
+      }
       const data = await response.json();
       if (!Array.isArray(data.data)) {
         throw new Error("Resposta inesperada do painel. Verifique se a Client API está habilitada.");

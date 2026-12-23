@@ -3,13 +3,23 @@ name: Build Android APK
 on:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
+concurrency:
+  group: nexushost-android-build
+  cancel-in-progress: false
+
 jobs:
   build:
     name: Build APK with Expo EAS
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -25,26 +35,50 @@ jobs:
           eas-version: latest
           token: ${{ secrets.EXPO_TOKEN }}
 
-      - name: Build Android APK
-        run: eas build --platform android --profile preview --non-interactive --wait
+      - name: Link or create EAS project
+        run: eas init --account raulblack --non-interactive
 
-      - name: Get latest build URL
-        id: build
+      - name: Save EAS project link to repository
         run: |
-          eas build:list --platform android --limit 1 --json --non-interactive > builds.json
-          URL=$(node -e "const b=require('./builds.json'); console.log(b[0]?.artifacts?.buildUrl || '')")
-          if [ -z "$URL" ]; then
-            echo "Não foi possível obter o link do APK. Consulte o painel do Expo EAS."
+          if ! git diff --quiet -- app.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add app.json
+            git commit -m "Link NexusHost to EAS project"
+            git push
+          fi
+
+      - name: Validate Expo configuration
+        run: npx expo config --type public
+
+      - name: Build Android APK
+        run: |
+          eas build --platform android --profile preview --non-interactive --wait --json > eas-build.json
+          BUILD_ID=$(node -e "const x=require('./eas-build.json'); console.log(x.id || x.build?.id || '')")
+          if [ -z "$BUILD_ID" ]; then
+            echo "Não foi possível identificar o ID da compilação:"
+            cat eas-build.json
             exit 1
           fi
-          echo "url=$URL" >> "$GITHUB_OUTPUT"
+          echo "BUILD_ID=$BUILD_ID" >> "$GITHUB_ENV"
+          echo "Build EAS concluído: $BUILD_ID"
 
-      - name: Download APK
-        run: curl -L "${{ steps.build.outputs.url }}" -o NexusHost.apk
+      - name: Download APK from exact build
+        run: eas build:download --build-id "$BUILD_ID" --output NexusHost.apk --non-interactive
+
+      - name: Verify APK
+        run: |
+          test -s NexusHost.apk
+          file NexusHost.apk
+          if ! file NexusHost.apk | grep -qi 'zip'; then
+            echo "O arquivo baixado não parece ser um APK válido."
+            exit 1
+          fi
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: NexusHost-APK
           path: NexusHost.apk
+          if-no-files-found: error
           retention-days: 14

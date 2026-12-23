@@ -58,7 +58,7 @@ export default function Home() {
     if (!apiKey.trim()) return;
     setLoading(true);
     try {
-      const response = await api("");
+      const response = await api("/servers");
       const data = await response.json();
       await SecureStore.setItemAsync("enxada_api_key", apiKey.trim());
       setServers(data.data || []);
@@ -69,6 +69,23 @@ export default function Home() {
   };
 
   const addLog = (line: string) => setLogs(current => [...current.slice(-249), line]);
+
+  const refreshStatus = useCallback(async (server: Server) => {
+    try {
+      const response = await api(`/servers/${server.attributes.identifier}/resources`);
+      const data = await response.json();
+      setStatus(data.attributes?.current_state || data.attributes?.resources?.state || "—");
+    } catch {
+      // A falha de consulta de status não deve derrubar o painel.
+    }
+  }, [api]);
+
+  useEffect(() => {
+    if (!selected) return;
+    refreshStatus(selected);
+    const timer = setInterval(() => refreshStatus(selected), 15000);
+    return () => clearInterval(timer);
+  }, [selected?.attributes.identifier, refreshStatus]);
 
   const connectConsole = useCallback(async (server: Server) => {
     try {

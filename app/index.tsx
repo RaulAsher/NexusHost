@@ -58,7 +58,17 @@ export default function Home() {
     if (!apiKey.trim()) return;
     setLoading(true);
     try {
-      const response = await api("/servers");
+      // Enxada pode estar em Pterodactyl 1.x (GET /api/client)
+      // ou 2.x (GET /api/client/servers). Tenta a rota nova e usa
+      // a rota legada somente quando a primeira não existir (404).
+      let response: Response;
+      try {
+        response = await api("/servers");
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "";
+        if (!message.includes("404")) throw error;
+        response = await api("");
+      }
       const data = await response.json();
       await SecureStore.setItemAsync("enxada_api_key", apiKey.trim());
       setServers(data.data || []);
@@ -301,7 +311,7 @@ export default function Home() {
             <View style={s.panel}>
               <Text style={s.label}>STATUS DO SERVIDOR</Text>
               <Text style={s.statusValue}>{status.toUpperCase()}</Text>
-              <Text style={s.hint}>O status é atualizado quando o console está conectado.</Text>
+              <Text style={s.hint}>O status é consultado automaticamente a cada 15 segundos.</Text>
             </View>
             <View style={s.panel}>
               <Text style={s.section}>CONTROLE DE ENERGIA</Text>

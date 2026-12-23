@@ -1,0 +1,19 @@
+{
+  "expo": {
+    "name": "NexusHost",
+    "slug": "nexushost",
+    "scheme": "nexushost",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "newArchEnabled": true,
+    "android": {
+      "package": "com.raulasher.nexushost",
+      "versionCode": 1
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store"
+    ]
+  }
+}

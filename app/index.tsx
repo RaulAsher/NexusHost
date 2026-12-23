@@ -58,18 +58,14 @@ export default function Home() {
     if (!apiKey.trim()) return;
     setLoading(true);
     try {
-      // Enxada pode estar em Pterodactyl 1.x (GET /api/client)
-      // ou 2.x (GET /api/client/servers). Tenta a rota nova e usa
-      // a rota legada somente quando a primeira não existir (404).
-      let response: Response;
-      try {
-        response = await api("/servers");
-      } catch (error) {
-        const message = error instanceof Error ? error.message : "";
-        if (!message.includes("404")) throw error;
-        response = await api("");
-      }
+      // Pterodactyl Client API: a listagem de servidores fica em
+      // GET /api/client/servers. Não usar /api/client como fallback:
+      // essa rota não é o endpoint de listagem e pode mascarar erros.
+      const response = await api("/servers");
       const data = await response.json();
+      if (!Array.isArray(data.data)) {
+        throw new Error("Resposta inesperada do painel. Verifique se a Client API está habilitada.");
+      }
       await SecureStore.setItemAsync("enxada_api_key", apiKey.trim());
       setServers(data.data || []);
       Alert.alert("Conta conectada", `${(data.data || []).length} servidor(es) encontrado(s).`);

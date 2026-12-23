@@ -2,6 +2,7 @@
   "expo": {
     "name": "NexusHost",
     "slug": "nexushost",
+    "owner": "raulblack",
     "scheme": "nexushost",
     "version": "1.0.0",
     "orientation": "portrait",
